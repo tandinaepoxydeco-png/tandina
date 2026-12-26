@@ -31,6 +31,8 @@ p{font-size:14px}
 <p id="help" role="status"></p>
 <div class="b" id="pre"></div>
 <div id="list"></div>
+<div class="c"><label for="s">Surface (m²)</label><input id="s" type="number" min="0" step="any" inputmode="decimal" style="flex:1;min-width:0;height:44px;font-size:18px"></div>
+<p id="prix" role="status" style="font-size:18px;font-weight:700"></p>
 <div class="b"><a id="w" target="_blank" rel="noopener">Demander un devis sur WhatsApp</a></div>
 <p>Aperçu indicatif : les couleurs et les motifs du vrai sol peuvent être différents.</p>
 </main>
@@ -79,9 +81,13 @@ const r=(c,x,y,w,h,n=0)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,
 if(!photo){r('#d9d4cb',0,0,W,T);r('#fff',330,30,160,140);r('#b9d7e8',338,38,144,124);r('#fff',407,38,6,124);r('#8d877c',0,T-7,W,7);
 r('rgba(0,0,0,.2)',50,235,260,18,9);r('#5b6470',60,125,240,80,18);r('#6b7583',45,175,270,60,14);r('#4b535e',60,232,8,14);r('#4b535e',292,232,8,14)}
 if(photo)compose();
-$('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je veux un devis pour un sol '+(flake?'à flocons':'métallique')+'. Couleurs : '+col.map((c,i)=>c+' '+Math.round(p[i]*100)+'%').join(', '))}
+const m2=Math.max(0,parseFloat($('s').value)||0),tarif=flake?20000:22000,fr=n=>Math.round(n).toLocaleString('fr-FR');
+const devis=m2?m2+' m² × '+fr(tarif)+' F = '+fr(m2*tarif)+' FCFA':'';
+$('prix').textContent=devis?'Estimation : '+devis:'Tarif : '+fr(tarif)+' FCFA / m². Entrez la surface.';
+$('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je veux un devis pour un sol '+(flake?'à flocons':'métallique')+'. Couleurs : '+col.map((c,i)=>c+' '+Math.round(p[i]*100)+'%').join(', ')+(devis?'. Estimation : '+devis:''))}
 function mode(f){flake=f;$('m').setAttribute('aria-pressed',!f);$('f').setAttribute('aria-pressed',f);shape();draw()}
 $('m').onclick=()=>mode(false);$('f').onclick=()=>mode(true);$('n').onclick=()=>{seed++;shape();draw()};
+$('s').oninput=()=>draw();
 shape();draw();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body></html>
