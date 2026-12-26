@@ -7,105 +7,37 @@
 <meta name="claude:search" content="Simulateur de sol époxy. On choisit trois couleurs, leur quantité et un style métallique ou flocons, puis on voit un aperçu sur le sol d’une pièce. Visualiseur de couleurs de résine.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f3f4f6;--fg:#171a21;--card:#fff;--gold:#f2c14e;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14161c;--fg:#f3f4f6;--card:#20232c;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#14161c;--fg:#f3f4f6;--card:#20232c;color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0;background:#14161c;color:#f3f4f6;font:16px system-ui,sans-serif}
 main{max-width:540px;margin:auto;padding:12px}
-h1{font-size:22px;margin:4px 0 10px}
-canvas{width:100%;display:block;border-radius:8px}
-.c{display:flex;gap:12px;align-items:center;background:var(--card);padding:10px;margin-top:8px;border-radius:8px}
-input[type=color]{width:52px;height:48px;border:0;padding:0;background:none}
-input[type=range]{flex:1;min-width:0;height:44px}
-output{width:44px;text-align:right}
-.b{display:flex;gap:8px;margin-top:8px}
-button,a{flex:1;min-height:48px;border-radius:8px;border:2px solid var(--gold);background:var(--card);color:var(--fg);font:600 16px system-ui,sans-serif;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
-[aria-pressed=true],a{background:var(--gold);color:#171a21}
-p{font-size:14px}
+h1{font-size:22px;margin:4px 0 10px;color:#f2c14e}
+img{width:100%;display:block;border-radius:10px;aspect-ratio:3/4}
+.g{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button,a.w,input,select{min-height:48px;border-radius:8px;border:2px solid #f2c14e;background:#20232c;color:#f3f4f6;font:600 16px system-ui,sans-serif}
+button{flex:1 1 30%}
+[aria-pressed=true],a.w{background:#f2c14e;color:#14161c}
+input,select{width:100%;box-sizing:border-box;padding:0 10px;margin-top:6px}
+a.w{display:flex;align-items:center;justify-content:center;text-decoration:none}
+p{font-size:14px}#prix{font-size:18px;font-weight:700}
 </style></head><body><main>
 <h1>Tandina Époxy Déco</h1>
-<canvas id="v" width="540" height="560" aria-label="Aperçu du sol"></canvas>
-<div class="b"><button id="m" aria-pressed="true">Métallique</button><button id="f" aria-pressed="false">Flocons</button><button id="n">Autre motif</button></div>
-<div class="b"><button id="ph">Photo du client</button><button id="undo">Refaire le contour</button></div>
-<input type="file" id="file" accept="image/*" hidden>
-<p id="help" role="status"></p>
-<div class="b" id="pre" style="flex-wrap:wrap"></div>
-<div id="list"></div>
-<div class="c"><label for="s">Surface (m²)</label><input id="s" type="number" min="0" step="any" inputmode="decimal" style="flex:1;min-width:0;height:44px;font-size:18px"></div>
-<p id="prix" role="status" style="font-size:18px;font-weight:700"></p>
-<div class="b"><a id="w" target="_blank" rel="noopener">Demander un devis sur WhatsApp</a></div>
-<p>Simulation (salon virtuel). Aperçu indicatif : les couleurs et les motifs du vrai sol peuvent être différents.</p>
+<img id="v" src="or-gris.jpg" alt="Salon avec sol époxy métallique">
+<div class="g" id="pre"></div>
+<label>Finition<select id="t"><option value="22000">Époxy métallique</option><option value="20000">Époxy flocons</option></select></label>
+<p id="note"></p>
+<label>Surface (m²)<input id="s" type="number" min="0" step="any" inputmode="decimal"></label>
+<p id="prix" role="status"></p>
+<a class="w" id="w" target="_blank" rel="noopener">Demander un devis sur WhatsApp</a>
+<p>Images de simulation : le vrai sol peut être différent.</p>
 </main>
 <script>
-const col=['#eee9df','#b99a5b','#77726c'],q=[60,25,15];let flake=false,seed=7;
-const $=i=>document.getElementById(i),ctx=$('v').getContext('2d'),W=540,H=560,T=190;
-col.forEach((c,i)=>{const d=document.createElement('div');d.className='c';
-d.innerHTML=`<input type="color" value="${c}" aria-label="Couleur ${i+1}"><input type="range" min="0" max="100" value="${q[i]}" aria-label="Quantité de la couleur ${i+1}"><output></output>`;
-const [a,b]=d.querySelectorAll('input');a.oninput=()=>{col[i]=a.value;draw()};b.oninput=()=>{q[i]=+b.value;draw()};$('list').append(d)});
-const hash=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+seed*1442695041|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
-function noise(x,y){const i=Math.floor(x),j=Math.floor(y),u=(x-i)**2*(3-2*(x-i)),v=(y-j)**2*(3-2*(y-j)),a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
-const fbm=(x,y)=>noise(x,y)*.57+noise(x*2,y*2)*.29+noise(x*4,y*4)*.14;
-let field,sorted,photo,pts=[];
-const off=document.createElement('canvas');off.width=W;off.height=H-T;
-const octx=off.getContext('2d');
-[['Blanc & or',['#eee9df','#b99a5b','#77726c']],['Noir & or',['#24242a','#b8944f','#0c0c10']],['Gris perle',['#e6e6e4','#a9abae','#5c6066']],['Beige',['#eadfcd','#bfa27c','#7d6249']],['Bleu nuit',['#dfe5e8','#46708a','#17283c']]].forEach(([nom,c])=>{const b=document.createElement('button');b.textContent=nom;b.onclick=()=>{document.querySelectorAll('input[type=color]').forEach((e,i)=>{e.value=col[i]=c[i]});draw()};$('pre').append(b)});
-function compose(){
-ctx.drawImage(photo,0,0,W,H2);
-if(pts.length>2){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
-ctx.save();ctx.beginPath();pts.forEach(p=>ctx.lineTo(...p));ctx.clip();ctx.globalAlpha=.88;ctx.drawImage(off,x,y,Math.max(...xs)-x,Math.max(...ys)-y);ctx.restore()}
-ctx.fillStyle='#f2c14e';pts.forEach(p=>{if(pts.length<4){ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill()}})}
-$('ph').onclick=()=>$('file').click();
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{photo=im;pts=[];$('v').width=W;$('v').height=Math.round(W*im.height/im.width);H2=$('v').height;draw();$('help').textContent='Touchez les coins du sol, un par un, en faisant le tour (au moins 4). Évitez les meubles.'};im.onerror=()=>{$('help').textContent='Photo illisible : essayez une image JPG ou PNG.'};im.src=URL.createObjectURL(f)};
-$('v').onclick=e=>{if(!photo)return;const b=$('v').getBoundingClientRect();pts.push([(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H2/b.height]);compose()};
-$('undo').onclick=()=>{pts=[];if(photo)compose()};
-let H2=H;
-function shape(){field=new Float32Array(W*(H-T));let k=0;
-for(let y=T;y<H;y++)for(let x=0;x<W;x++,k++){const d=y-T+70,X=(x-W/2)/d*2.2,Z=520/d;
-field[k]=flake?hash(Math.floor(X*55),Math.floor(Z*55)):fbm(X+3*fbm(X,Z*.6),Z*.6+3*fbm(X+5,Z*.6+2))}
-sorted=Float32Array.from(field).sort()}
-function draw(){
-const s=q[0]+q[1]+q[2]||1,p=s>1&&q.some(v=>v)?q.map(v=>v/s):[1,0,0];
-document.querySelectorAll('output').forEach((o,i)=>o.textContent=Math.round(p[i]*100)+'%');
-const rgb=col.map(c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)));
-const at=f=>sorted[Math.min(sorted.length-1,f*sorted.length|0)],t1=at(p[0]),t2=at(p[0]+p[1]),soft=flake?1e-6:.035;
-const step=(t,v)=>Math.max(0,Math.min(1,(v-t)/soft+.5));
-const img=ctx.createImageData(W,H-T);
-for(let k=0;k<field.length;k++){const v=field[k],x=k%W,y=k/W|0;
-let a=p[0]>=1?0:p[0]<=0?1:step(t1,v),b=p[2]<=0?0:p[2]>=1?1:step(t2,v);
-const gloss=flake?0:Math.max(0,1-Math.abs(x-390+y*.25)/60)*.28;
-for(let c=0;c<3;c++){let o=rgb[0][c]*(1-a)+rgb[1][c]*a;o=o*(1-b)+rgb[2][c]*b;img.data[k*4+c]=o+(255-o)*gloss}
-img.data[k*4+3]=255}
-octx.putImageData(img,0,0);
-
-const r=(c,x,y,w,h,n=0)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,n);ctx.fill()};
-
-if(photo)compose();
-else if(S){$('v').width=864;$('v').height=1152;
-if(!flake)ctx.putImageData(S.render(rgb,p),0,0);else{const t=cv(864,1152),x=t.getContext('2d');x.drawImage(off,0,610,864,542);x.globalCompositeOperation='destination-in';x.drawImage(S.mask,0,0);ctx.drawImage(sim,0,0,864,1152);ctx.globalAlpha=.88;ctx.drawImage(t,0,0);ctx.globalAlpha=1}}
-const m2=Math.max(0,parseFloat($('s').value)||0),tarif=flake?20000:22000,fr=n=>Math.round(n).toLocaleString('fr-FR');
-const devis=m2?m2+' m² × '+fr(tarif)+' F = '+fr(m2*tarif)+' FCFA':'';
-$('prix').textContent=devis?'Estimation : '+devis:'Tarif : '+fr(tarif)+' FCFA / m². Entrez la surface.';
-$('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je veux un devis pour un sol '+(flake?'à flocons':'métallique')+'. Couleurs : '+col.map((c,i)=>c+' '+Math.round(p[i]*100)+'%').join(', ')+(devis?'. Estimation : '+devis:''))}
-function mode(f){flake=f;$('m').setAttribute('aria-pressed',!f);$('f').setAttribute('aria-pressed',f);shape();draw()}
-$('m').onclick=()=>mode(false);$('f').onclick=()=>mode(true);$('n').onclick=()=>{seed++;shape();draw()};
-$('s').oninput=()=>draw();
-let S=null;const sim=new Image(),cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-sim.onload=()=>{const w=864,h=1152,read=c=>c.getContext('2d').getImageData(0,0,w,h).data;
-const a=cv(w,h);a.getContext('2d').drawImage(sim,0,0,w,h);
-const small=cv(72,96);small.getContext('2d').drawImage(a,0,0,72,96);const b=cv(w,h);b.getContext('2d').drawImage(small,0,0,w,h);
-const mask=cv(w,h),m=mask.getContext('2d'),poly=s=>{m.beginPath();s.split(' ').forEach(p=>m.lineTo(...p.split(',').map(Number)));m.fill()};
-poly('0,630 70,640 115,643 200,632 310,620 555,619 600,622 690,636 735,648 780,668 843,690 864,690 864,1152 0,1152');
-m.globalCompositeOperation='destination-out';poly('605,600 690,595 690,640 682,640 678,625 668,627 665,647 659,647 655,625 620,622 613,639 607,639');poly('775,600 838,600 838,686 778,682');
-const src=read(a),bl=read(b),md=read(mask),lum=(d,i)=>.3*d[i]+.59*d[i+1]+.11*d[i+2],ids=[];
-for(let i=0;i<md.length;i+=4)if(md[i+3]>0)ids.push(i);
-const sorted=Float32Array.from(ids,i=>lum(src,i)).sort();
-S={mask,render(rgb,p){const out=new ImageData(new Uint8ClampedArray(src),w,h),d=out.data;
-const at=f=>f<=0?-99:f>=1?999:sorted[f*sorted.length|0],lo=at(p[2]),hi=at(p[2]+p[1]),st=(t,v)=>Math.max(0,Math.min(1,(v-t)/34+.5));
-for(const i of ids){const l=lum(src,i),x=st(hi,l),y=st(lo,l),det=(l-lum(bl,i))*.6,g=Math.min(1,Math.max(0,(l-205)/50))*.75,k=md[i+3]/255;
-for(let c=0;c<3;c++){let o=rgb[1][c]*(1-x)+rgb[0][c]*x;o=rgb[2][c]*(1-y)+o*y+det;o+=(255-o)*g;d[i+c]=src[i+c]*(1-k)+o*k}}
-return out}};draw()};
-sim.onerror=()=>{$('help').textContent='Le fichier salon.jpg manque : ajoutez-le sur GitHub.'};
-sim.src='salon.jpg';
-shape();draw();
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
-</body></html>
+const L=[['Or & gris','or-gris'],['Blanc & or','blanc-or'],['Noir & or','noir-or'],['Beige & gris','beige-gris'],['Bleu nuit','bleu-nuit']],$=i=>document.getElementById(i);let nom=L[0][0];
+function maj(){const t=+$('t').value,f=t===20000,m=Math.max(0,parseFloat($('s').value)||0),fr=n=>Math.round(n).toLocaleString('fr-FR');
+const d=m?m+' m² × '+fr(t)+' F = '+fr(m*t)+' FCFA':'';
+$('prix').textContent=d?'Estimation : '+d:'Tarif : '+fr(t)+' FCFA / m²';
+$('note').textContent=f?'Les images montrent la finition métallique. Demandez-nous un échantillon flocons.':'';
+$('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je veux un devis pour un sol '+(f?'à flocons':'métallique')+', couleur '+nom+'.'+(d?' Estimation : '+d:''))}
+L.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>{nom=n;$('v').src=f+'.jpg';document.querySelectorAll('#pre button').forEach(x=>x.setAttribute('aria-pressed',x===b));maj()};$('pre').append(b)});
+$('t').onchange=$('s').oninput=maj;maj();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')
+</script></body></html>
