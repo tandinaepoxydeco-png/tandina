@@ -34,7 +34,7 @@ p{font-size:14px}
 <div class="c"><label for="s">Surface (m²)</label><input id="s" type="number" min="0" step="any" inputmode="decimal" style="flex:1;min-width:0;height:44px;font-size:18px"></div>
 <p id="prix" role="status" style="font-size:18px;font-weight:700"></p>
 <div class="b"><a id="w" target="_blank" rel="noopener">Demander un devis sur WhatsApp</a></div>
-<p>Aperçu indicatif : les couleurs et les motifs du vrai sol peuvent être différents.</p>
+<p>Simulation (salon virtuel). Aperçu indicatif : les couleurs et les motifs du vrai sol peuvent être différents.</p>
 </main>
 <script>
 const col=['#e8e2d5','#b8903f','#4a4a52'],q=[60,25,15];let flake=false,seed=7;
@@ -55,7 +55,7 @@ if(pts.length>2){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs)
 ctx.save();ctx.beginPath();pts.forEach(p=>ctx.lineTo(...p));ctx.clip();ctx.globalAlpha=.88;ctx.drawImage(off,x,y,Math.max(...xs)-x,Math.max(...ys)-y);ctx.restore()}
 ctx.fillStyle='#f2c14e';pts.forEach(p=>{if(pts.length<4){ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill()}})}
 $('ph').onclick=()=>$('file').click();
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{photo=im;pts=[];$('v').height=Math.round(W*im.height/im.width);H2=$('v').height;draw();$('help').textContent='Touchez les coins du sol, un par un, en faisant le tour (au moins 4). Évitez les meubles.'};im.onerror=()=>{$('help').textContent='Photo illisible : essayez une image JPG ou PNG.'};im.src=URL.createObjectURL(f)};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{photo=im;pts=[];$('v').width=W;$('v').height=Math.round(W*im.height/im.width);H2=$('v').height;draw();$('help').textContent='Touchez les coins du sol, un par un, en faisant le tour (au moins 4). Évitez les meubles.'};im.onerror=()=>{$('help').textContent='Photo illisible : essayez une image JPG ou PNG.'};im.src=URL.createObjectURL(f)};
 $('v').onclick=e=>{if(!photo)return;const b=$('v').getBoundingClientRect();pts.push([(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H2/b.height]);compose()};
 $('undo').onclick=()=>{pts=[];if(photo)compose()};
 let H2=H;
@@ -81,6 +81,8 @@ const r=(c,x,y,w,h,n=0)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,
 if(!photo){r('#d9d4cb',0,0,W,T);r('#fff',330,30,160,140);r('#b9d7e8',338,38,144,124);r('#fff',407,38,6,124);r('#8d877c',0,T-7,W,7);
 r('rgba(0,0,0,.2)',50,235,260,18,9);r('#5b6470',60,125,240,80,18);r('#6b7583',45,175,270,60,14);r('#4b535e',60,232,8,14);r('#4b535e',292,232,8,14)}
 if(photo)compose();
+else if(S){$('v').width=864;$('v').height=1152;
+if(!flake)ctx.putImageData(S.render(rgb,p),0,0);else{const t=cv(864,1152),x=t.getContext('2d');x.drawImage(off,0,610,864,542);x.globalCompositeOperation='destination-in';x.drawImage(S.mask,0,0);ctx.drawImage(sim,0,0,864,1152);ctx.globalAlpha=.88;ctx.drawImage(t,0,0);ctx.globalAlpha=1}}
 const m2=Math.max(0,parseFloat($('s').value)||0),tarif=flake?20000:22000,fr=n=>Math.round(n).toLocaleString('fr-FR');
 const devis=m2?m2+' m² × '+fr(tarif)+' F = '+fr(m2*tarif)+' FCFA':'';
 $('prix').textContent=devis?'Estimation : '+devis:'Tarif : '+fr(tarif)+' FCFA / m². Entrez la surface.';
@@ -88,6 +90,22 @@ $('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je ve
 function mode(f){flake=f;$('m').setAttribute('aria-pressed',!f);$('f').setAttribute('aria-pressed',f);shape();draw()}
 $('m').onclick=()=>mode(false);$('f').onclick=()=>mode(true);$('n').onclick=()=>{seed++;shape();draw()};
 $('s').oninput=()=>draw();
+let S=null;const sim=new Image(),cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+sim.onload=()=>{const w=864,h=1152,read=c=>c.getContext('2d').getImageData(0,0,w,h).data;
+const a=cv(w,h);a.getContext('2d').drawImage(sim,0,0,w,h);
+const small=cv(72,96);small.getContext('2d').drawImage(a,0,0,72,96);const b=cv(w,h);b.getContext('2d').drawImage(small,0,0,w,h);
+const mask=cv(w,h),m=mask.getContext('2d'),poly=s=>{m.beginPath();s.split(' ').forEach(p=>m.lineTo(...p.split(',').map(Number)));m.fill()};
+poly('0,630 70,640 115,643 200,632 310,620 555,619 600,622 690,636 735,648 780,668 843,690 864,690 864,1152 0,1152');
+m.globalCompositeOperation='destination-out';poly('605,600 690,595 690,640 682,640 678,625 668,627 665,647 659,647 655,625 620,622 613,639 607,639');poly('775,600 838,600 838,686 778,682');
+const src=read(a),bl=read(b),md=read(mask),lum=(d,i)=>.3*d[i]+.59*d[i+1]+.11*d[i+2],ids=[];
+for(let i=0;i<md.length;i+=4)if(md[i+3]>0)ids.push(i);
+const sorted=Float32Array.from(ids,i=>lum(src,i)).sort();
+S={mask,render(rgb,p){const out=new ImageData(new Uint8ClampedArray(src),w,h),d=out.data;
+const at=f=>f<=0?-99:f>=1?999:sorted[f*sorted.length|0],lo=at(p[2]),hi=at(p[2]+p[1]),st=(t,v)=>Math.max(0,Math.min(1,(v-t)/14+.5));
+for(const i of ids){const l=lum(src,i),x=st(hi,l),y=st(lo,l),det=(l-lum(bl,i))*.45,g=Math.max(0,(l-225)/30)*.6,k=md[i+3]/255;
+for(let c=0;c<3;c++){let o=rgb[1][c]*(1-x)+rgb[0][c]*x;o=rgb[2][c]*(1-y)+o*y+det;o+=(255-o)*g;d[i+c]=src[i+c]*(1-k)+o*k}}
+return out}};draw()};
+sim.src='salon.jpg';
 shape();draw();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body></html>
