@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#14161c">
+<title>Tandina Époxy Déco : aperçu du sol</title>
+<meta name="claude:search" content="Simulateur de sol époxy. On choisit trois couleurs, leur quantité et un style métallique ou flocons, puis on voit un aperçu sur le sol d’une pièce. Visualiseur de couleurs de résine.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0;background:#14161c;color:#f3f4f6;font:16px system-ui,sans-serif}
+main{max-width:540px;margin:auto;padding:12px}
+h1{font-size:22px;margin:4px 0 10px;color:#f2c14e}
+input[type=color]{margin:0;padding:2px;flex:1;width:auto}
+canvas,img{width:100%;display:block;border-radius:10px;height:auto}
+.g{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button,a.w,input,select{min-height:48px;border-radius:8px;border:2px solid #f2c14e;background:#20232c;color:#f3f4f6;font:600 16px system-ui,sans-serif}
+button{flex:1 1 30%}
+[aria-pressed=true],a.w{background:#f2c14e;color:#14161c}
+input,select{width:100%;box-sizing:border-box;padding:0 10px;margin-top:6px}
+a.w{display:flex;align-items:center;justify-content:center;text-decoration:none}
+p{font-size:14px}#prix{font-size:18px;font-weight:700}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Tandina Époxy Déco</h1>
+<img id="v" alt="Aperçu du sol époxy">
+<div class="g" id="mo"></div>
+<div class="g" id="pre"></div>
+<label>Surface (m²)<input id="s" type="number" min="0" step="any" inputmode="decimal"></label>
+<p id="prix" role="status"></p>
+<a class="w" id="w" target="_blank" rel="noopener">Demander un devis sur WhatsApp</a>
+<p>Images de simulation : le vrai sol peut être différent.</p>
+</main>
+<script>
+const M=[["Époxy métallique Motif 1", 22000, [["Or & gris", "or-gris"], ["Blanc & or", "blanc-or"], ["Noir & or", "noir-or"], ["Beige & gris", "beige-gris"], ["Bleu nuit", "bleu-nuit"], ["Vert & or", "vert-or"], ["Marron & cuivre", "marron-cuivre"], ["Bleu & argent", "bleu-argent"], ["Blanc & gris", "blanc-gris"]]], ["Époxy métallique Motif 2", 22000, [["Gris argent", "m2-gris"], ["Noir & blanc", "m2-noir-blanc"], ["Noir & or", "m2-noir-or"], ["Noir & cuivre", "m2-noir-cuivre"], ["Orange & noir", "m2-orange-noir"], ["Violet & or", "m2-violet-or"], ["Bleu & sable", "m2-bleu-sable"], ["Bleu gris", "m2-bleu-gris"]]], ["Époxy flake", 20000, [["Gris clair", "fl-gris"], ["Bleu ardoise", "fl-bleu"], ["Noir graphite", "fl-noir"], ["Beige & gris", "fl-beige"], ["Jaune sable", "fl-jaune"], ["Terre cuite", "fl-terre"], ["Vert sauge", "fl-vert"], ["Violet", "fl-violet"], ["Rouge brique", "fl-rouge"]]]],$=i=>document.getElementById(i);let m=0,c=0;
+function bouton(z,t,on,f){const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;$(z).append(b)}
+function maj(){const [titre,t,L]=M[m],n=Math.max(0,parseFloat($('s').value)||0),fr=x=>Math.round(x).toLocaleString('fr-FR');
+$('mo').innerHTML=$('pre').innerHTML='';M.forEach((x,i)=>bouton('mo',x[0],i===m,()=>{m=i;c=0;maj()}));L.forEach((x,i)=>bouton('pre',x[0],i===c,()=>{c=i;maj()}));
+$('v').src=L[c][1]+'.jpg';const d=n?n+' m² × '+fr(t)+' F = '+fr(n*t)+' FCFA':'';
+$('prix').textContent=d?'Estimation : '+d:'Tarif : '+fr(t)+' FCFA / m²';
+$('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je veux un devis : '+titre+', couleur '+L[c][0]+'.'+(d?' Estimation : '+d:''))}
+$('s').oninput=maj;maj();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')
+</script></body></html>
