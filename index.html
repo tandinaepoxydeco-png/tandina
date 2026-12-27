@@ -43,10 +43,12 @@ const d=m?m+' m² × '+fr(t)+' F = '+fr(m*t)+' FCFA':'';
 $('prix').textContent=d?'Estimation : '+d:'Tarif : '+fr(t)+' FCFA / m²';
 $('note').textContent=f?'Les images montrent la finition métallique. Demandez-nous un échantillon flocons.':'';
 $('w').href='https://wa.me/22377620599?text='+encodeURIComponent('Bonjour, je veux un devis pour un sol '+(f?'à flocons':'métallique')+', couleur '+nom+'.'+(d?' Estimation : '+d:''))}
-L.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>{nom=n;$('c').hidden=true;$('v').hidden=false;$('v').src=f+'.jpg';document.querySelectorAll('#pre button').forEach(x=>x.setAttribute('aria-pressed',x===b));maj()};$('pre').append(b)});
+const L2=[['Gris argent','m2-gris'],['Noir & blanc','m2-noir-blanc'],['Noir & or','m2-noir-or'],['Noir & cuivre','m2-noir-cuivre'],['Orange & noir','m2-orange-noir'],['Violet & or','m2-violet-or'],['Bleu & sable','m2-bleu-sable'],['Bleu gris','m2-bleu-gris']];
+function boutons(list){$('pre').innerHTML='';list.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>{nom=(motif===2?'motif 2, ':'')+n;$('c').hidden=true;$('v').hidden=false;$('v').src=f+'.jpg';document.querySelectorAll('#pre button').forEach(x=>x.setAttribute('aria-pressed',x===b));maj()};$('pre').append(b)});}
+boutons(L);
 let motif=1;
-const F={2:['motif2','motif 2'],3:['vagues','vagues, noir, or et argent'],4:['meuble','salon meublé, or et gris']};
-function choisir(n){motif=n;[1,2,3,4].forEach(k=>$('m'+k).setAttribute('aria-pressed',k===n));$('pre').hidden=n!==1;$('c').hidden=true;$('v').hidden=false;$('v').src=(n===1?'or-gris':F[n][0])+'.jpg';nom=n===1?L[0][0]:F[n][1];document.querySelectorAll('#pre button').forEach((x,i)=>x.setAttribute('aria-pressed',!i));maj()}
+const F={3:['vagues','vagues, noir, or et argent'],4:['meuble','salon meublé, or et gris']};
+function choisir(n){motif=n;[1,2,3,4].forEach(k=>$('m'+k).setAttribute('aria-pressed',k===n));const list=n===1?L:n===2?L2:null;$('pre').hidden=!list;if(list)boutons(list);$('c').hidden=true;$('v').hidden=false;$('v').src=(list?list[0][1]:F[n][0])+'.jpg';nom=list?(n===2?'motif 2, ':'')+list[0][0]:F[n][1];maj()}
 [1,2,3,4].forEach(k=>$('m'+k).onclick=()=>choisir(k));
 const C=[...document.querySelectorAll('input[type=color]')],cache={};
 const hex=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
@@ -62,14 +64,14 @@ x.globalCompositeOperation='destination-out';poly('605,600 690,595 690,640 682,6
 }
 const md=x.getImageData(0,0,W,H).data,ids=[];for(let i=0;i<md.length;i+=4)if(md[i+3]>127)ids.push(i);
 const d2=(i,m)=>(src[i]-m[0])**2+(src[i+1]-m[1])**2+(src[i+2]-m[2])**2;
-let M=(f==='noir-or'||f==='vagues')?[[30,30,32],[190,145,70],[120,120,125]]:[[225,215,200],[170,125,55],[90,90,95]];
+let M=(f.endsWith('noir-or')||f==='vagues')?[[30,30,32],[190,145,70],[120,120,125]]:[[225,215,200],[170,125,55],[90,90,95]];
 for(let n=0;n<8;n++){const s=M.map(()=>[0,0,0,0]);for(let j=0;j<ids.length;j+=37){const i=ids[j],d=M.map(m=>d2(i,m)),k=d.indexOf(Math.min(...d));for(let q=0;q<3;q++)s[k][q]+=src[i+q];s[k][3]++}M=s.map((v,k)=>v[3]?v.slice(0,3).map(a=>a/v[3]):M[k])}
 ok({src,ids,M,d2})};im.src=f+'.jpg'}))}
-async function libre(){const rgb=C.map(e=>hex(e.value)),f=motif>1?F[motif][0]:(rgb[0][0]+rgb[0][1]+rgb[0][2])<330?'noir-or':'or-gris';
+async function libre(){const rgb=C.map(e=>hex(e.value)),f=motif===2?((rgb[0][0]+rgb[0][1]+rgb[0][2])<330?'m2-noir-or':'m2-gris'):motif>2?F[motif][0]:(rgb[0][0]+rgb[0][1]+rgb[0][2])<330?'noir-or':'or-gris';
 let p;try{p=await prep(f)}catch(e){$('note').textContent='Image manquante : '+f+'.jpg';return}
 const {src,ids,M,d2}=p,out=new ImageData(new Uint8ClampedArray(src),864,1152),o=out.data;
 const shift=M.map((m,k)=>m.map((v,q)=>rgb[k][q]-v));
-for(const i of ids){const w=M.map(m=>Math.exp(-d2(i,m)/1800)+1e-9),t=w[0]+w[1]+w[2],l=(src[i]+src[i+1]+src[i+2])/3,gloss=(f==='noir-or'||f==='vagues')?0:Math.max(0,(l-215)/40);
+for(const i of ids){const w=M.map(m=>Math.exp(-d2(i,m)/1800)+1e-9),t=w[0]+w[1]+w[2],l=(src[i]+src[i+1]+src[i+2])/3,gloss=(f.endsWith('noir-or')||f==='vagues')?0:Math.max(0,(l-215)/40);
 for(let q=0;q<3;q++){const v=src[i+q]+(w[0]*shift[0][q]+w[1]*shift[1][q]+w[2]*shift[2][q])/t;o[i+q]=v+(src[i+q]-v)*Math.min(1,gloss)*.6}}
 $('c').getContext('2d').putImageData(out,0,0);$('c').hidden=false;$('v').hidden=true;nom='personnalisée ('+C.map(e=>e.value).join(', ')+')';
 document.querySelectorAll('#pre button').forEach(x=>x.setAttribute('aria-pressed',false));maj()}
